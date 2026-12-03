@@ -21,6 +21,7 @@ use geoengine_api_client::{
     },
 };
 use geojson::PointType;
+use indexmap::IndexMap;
 use ogcapi::{
     processes::Processor,
     types::{
@@ -35,7 +36,7 @@ use ogcapi::{
 };
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, str::FromStr};
+use std::str::FromStr;
 use tracing::instrument;
 use utoipa::ToSchema;
 
@@ -209,7 +210,7 @@ impl Processor for NDVIProcess {
                     .title("Execution endpoint"),
                 ],
             },
-            inputs: HashMap::from([(
+            inputs: IndexMap::from([(
                 "coordinate".to_string(),
                 InputDescription {
                     description_type: DescriptionType {
@@ -250,7 +251,7 @@ impl Processor for NDVIProcess {
                 },
             )
             ]),
-            outputs: HashMap::from([
+            outputs: IndexMap::from([
                 (
                     "inputs".to_string(),
                     OutputDescription {
@@ -813,6 +814,7 @@ mod tests {
     use httptest::{Expectation, Server};
     use ogcapi::types::processes::Input;
     use serde_json::json;
+    use std::collections::HashMap;
 
     #[test]
     fn it_deserializes_the_input() {

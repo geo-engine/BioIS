@@ -17,6 +17,7 @@ use crate::{
 use anyhow::{Context, Result};
 use approx::AbsDiffEq;
 use geojson::Feature;
+use indexmap::IndexMap;
 use indoc::formatdoc;
 use ogcapi::{
     processes::Processor,
@@ -254,7 +255,7 @@ impl Processor for BiodiversitySensitiveAreasProcess {
                 output_transmission: vec![TransmissionMode::Value],
                 links: vec![],
             },
-            inputs: HashMap::from([
+            inputs: IndexMap::from([
                 (
                     input_keys::SITES.to_string(),
                     InputDescription {
@@ -338,7 +339,7 @@ impl Processor for BiodiversitySensitiveAreasProcess {
                     },
                 ),
             ]),
-            outputs: HashMap::from([
+            outputs: IndexMap::from([
                 (
                     OutputKeys::BIODIVERSITY_SENSITIVE_AREAS.to_string(),
                     OutputDescription {

@@ -39,7 +39,7 @@
                 },
                 "example": {
                   "status": 400,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.400"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.400"
                 }
               }
             }
@@ -53,7 +53,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -92,7 +92,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -128,7 +128,7 @@
                 },
                 "example": {
                   "status": 400,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.400"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.400"
                 }
               }
             }
@@ -142,7 +142,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -178,7 +178,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -224,7 +224,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -290,7 +290,7 @@
                 },
                 "example": {
                   "status": 400,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.400"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.400"
                 }
               }
             }
@@ -304,7 +304,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -318,7 +318,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -382,7 +382,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -428,7 +428,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -472,7 +472,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -518,7 +518,7 @@
                 },
                 "example": {
                   "status": 404,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.404"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.404"
                 }
               }
             }
@@ -531,7 +531,7 @@
         "operationId": "health_handler",
         "responses": {
           "204": {
-            "description": ""
+            "description": "The service is healthy"
           }
         }
       }
@@ -584,7 +584,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -632,7 +632,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -689,7 +689,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -727,7 +727,7 @@
                 },
                 "example": {
                   "status": 400,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.400"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.400"
                 }
               }
             }
@@ -741,7 +741,7 @@
                 },
                 "example": {
                   "status": 429,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.429"
+                  "type": "https://www.rfc-editor.org/rfc/rfc6585#section-4"
                 }
               }
             }
@@ -755,7 +755,7 @@
                 },
                 "example": {
                   "status": 500,
-                  "type": "https://httpwg.org/specs/rfc7231.html#status.500"
+                  "type": "https://httpwg.org/specs/rfc9110.html#status.500"
                 }
               }
             }
@@ -781,7 +781,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Process execution results",
             "content": {
               "application/json": {
                 "schema": {
@@ -811,7 +811,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Process execution results",
             "content": {
               "application/json": {
                 "schema": {
@@ -841,7 +841,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Process execution results",
             "content": {
               "application/json": {
                 "schema": {
@@ -871,7 +871,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Process execution results",
             "content": {
               "application/json": {
                 "schema": {
@@ -994,10 +994,10 @@
           "biodiversitySensitiveAreas": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Sites in or near biodiversity-sensitive areas"
@@ -1005,11 +1005,11 @@
           "inputs": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/BiodiversitySensitiveAreasProcessInputs",
                 "description": "Echo of inputs for auditing and traceability"
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -1026,10 +1026,10 @@
           "documentationSources": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Data sources and workflow references used for audits and provenance"
@@ -1212,7 +1212,7 @@
       },
       "Exception": {
         "type": "object",
-        "description": "Exception based on [`RFC 7807`](https://datatracker.ietf.org/doc/html/rfc7807)",
+        "description": "Exception based on [`RFC 9457`](https://datatracker.ietf.org/doc/html/rfc9457)",
         "required": [
           "type"
         ],
@@ -1553,10 +1553,10 @@
               "maxOccurs": {
                 "oneOf": [
                   {
-                    "type": "null"
+                    "$ref": "#/components/schemas/MaxOccurs"
                   },
                   {
-                    "$ref": "#/components/schemas/MaxOccurs"
+                    "type": "null"
                   }
                 ]
               },
@@ -1732,11 +1732,11 @@
           "previousYearData": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/JsonInput_PreviousLandUseSummary",
                 "description": "Optional: Site data from the previous reporting period for year-over-year comparison."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -1748,10 +1748,10 @@
           "landUseSummary": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Land-use summary table with sealed areas, nature-oriented areas, and calculations"
@@ -1759,10 +1759,10 @@
           "siteLandUseTable": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Per-site land-use calculations"
@@ -1770,11 +1770,11 @@
           "inputs": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/LandUseSealedAreaProcessInputs",
                 "description": "Echo of inputs for auditing and traceability"
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -1791,10 +1791,10 @@
           "documentationSources": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Data sources and workflow references used for audits and provenance"
@@ -1994,10 +1994,10 @@
           "inputs": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/NDVIProcessInputs"
               },
               {
-                "$ref": "#/components/schemas/NDVIProcessInputs"
+                "type": "null"
               }
             ]
           }

@@ -1,13 +1,13 @@
 use anyhow::Result;
 use geoengine_api_client::models::{BoundingBox2D, Coordinate2D, ProvenanceEntry};
 use geojson::Position;
+use indexmap::IndexMap;
 use ogcapi::types::{
     common::Crs,
     processes::description::{DescriptionType, InputDescription, Metadata, OutputDescription},
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use utoipa::ToSchema;
 
 pub use data_resource::{
@@ -203,13 +203,13 @@ pub struct InputSpec {
     pub r#type: schemars::Schema,
 }
 
-/// Helper trait to convert an array of input specifications into a [`HashMap`] of [`InputDescription`] for processes.
-pub trait ToInputHashMap {
-    fn into_hash_map(self) -> HashMap<String, InputDescription>;
+/// Helper trait to convert an array of input specifications into an [`IndexMap`] of [`InputDescription`] for processes.
+pub trait ToInputIndexMap {
+    fn into_index_map(self) -> IndexMap<String, InputDescription>;
 }
 
-impl<const N: usize> ToInputHashMap for [InputSpec; N] {
-    fn into_hash_map(self) -> HashMap<String, InputDescription> {
+impl<const N: usize> ToInputIndexMap for [InputSpec; N] {
+    fn into_index_map(self) -> IndexMap<String, InputDescription> {
         self.into_iter()
             .map(move |input| {
                 (
@@ -238,13 +238,13 @@ pub struct OutputSpec {
     pub r#type: schemars::Schema,
 }
 
-/// Helper trait to convert an array of output specifications into a [`HashMap`] of [`OutputDescription`] for processes.
-pub trait ToOutputHashMap {
-    fn into_hash_map(self) -> HashMap<String, OutputDescription>;
+/// Helper trait to convert an array of output specifications into an [`IndexMap`] of [`OutputDescription`] for processes.
+pub trait ToOutputIndexMap {
+    fn into_index_map(self) -> IndexMap<String, OutputDescription>;
 }
 
-impl<const N: usize> ToOutputHashMap for [OutputSpec; N] {
-    fn into_hash_map(self) -> HashMap<String, OutputDescription> {
+impl<const N: usize> ToOutputIndexMap for [OutputSpec; N] {
+    fn into_index_map(self) -> IndexMap<String, OutputDescription> {
         self.into_iter()
             .map(move |output| {
                 (

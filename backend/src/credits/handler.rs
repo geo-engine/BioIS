@@ -137,7 +137,7 @@ mod tests {
     use crate::{
         auth::User,
         credits::add_credits_used,
-        db::model::{ComputationId, JobType, StatusCode},
+        db::model::{ComputationId, StatusCode},
         jobs::JobHandler,
         server::AppState,
         state::TaskContext,
@@ -206,10 +206,8 @@ mod tests {
         let job_id_1 = job_handler
             .register(
                 &StatusInfo {
-                    r#type: JobType::Process.into(),
-                    job_id: String::new(),
                     status: StatusCode::Successful.into(),
-                    ..Default::default()
+                    ..StatusInfo::new(String::new())
                 },
                 ApiResponse::Document,
             )
@@ -229,10 +227,8 @@ mod tests {
         let job_id_2 = job_handler
             .register(
                 &StatusInfo {
-                    r#type: JobType::Process.into(),
-                    job_id: String::new(),
                     status: StatusCode::Successful.into(),
-                    ..Default::default()
+                    ..StatusInfo::new(String::new())
                 },
                 ApiResponse::Document,
             )
@@ -288,10 +284,8 @@ mod tests {
         let job_id_1 = job_handler
             .register(
                 &StatusInfo {
-                    r#type: JobType::Process.into(),
-                    job_id: String::new(),
                     status: StatusCode::Successful.into(),
-                    ..Default::default()
+                    ..StatusInfo::new(String::new())
                 },
                 ApiResponse::Document,
             )
