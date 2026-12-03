@@ -35,7 +35,7 @@ pub struct NDVIProcessParams {
     post,
     path = "/processes/ndvi/execution",
     tag = "Processes",
-    responses((status = OK, body = NDVIProcessOutputs))
+    responses((status = OK, description = "Process execution results", body = NDVIProcessOutputs))
 )]
 fn execute_ndvi(Json(_input): Json<NDVIProcessParams>) {}
 
@@ -57,7 +57,7 @@ pub struct HabitatDistanceProcessParams {
     post,
     path = "/processes/habitatDistance/execution",
     tag = "Processes",
-    responses((status = OK, body = HabitatDistanceProcessOutputs))
+    responses((status = OK, description = "Process execution results", body = HabitatDistanceProcessOutputs))
 )]
 fn execute_habitat_distance(Json(_input): Json<HabitatDistanceProcessParams>) {}
 
@@ -78,7 +78,7 @@ pub struct BiodiversitySensitiveAreasProcessParams {
     post,
     path = "/processes/biodiversity-sensitive-areas/execution",
     tag = "Processes",
-    responses((status = OK, body = BiodiversitySensitiveAreasProcessOutputs))
+    responses((status = OK, description = "Process execution results", body = BiodiversitySensitiveAreasProcessOutputs))
 )]
 fn execute_biodiversity_sensitive_areas(
     Json(_input): Json<BiodiversitySensitiveAreasProcessParams>,
@@ -102,7 +102,7 @@ pub struct LandUseSealedAreaProcessParams {
     post,
     path = "/processes/land-use-sealed-area/execution",
     tag = "Processes",
-    responses((status = OK, body = LandUseSealedAreaProcessOutputs))
+    responses((status = OK, description = "Process execution results", body = LandUseSealedAreaProcessOutputs))
 )]
 fn execute_land_use_sealed_area(Json(_input): Json<LandUseSealedAreaProcessParams>) {}
 

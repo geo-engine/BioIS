@@ -387,7 +387,10 @@ mod tests {
 
         let status = post(&app, &request).await;
         assert_eq!(status, StatusCode::NO_CONTENT);
-        assert!(mailer.messages().await.is_empty());
+        assert_eq!(
+            mailer.messages().await,
+            [] as [(lettre::address::Envelope, std::string::String); 0]
+        );
     }
 
     #[tokio::test]
@@ -408,7 +411,10 @@ mod tests {
             let status = post(&app, &request).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "request: {request}");
         }
-        assert!(mailer.messages().await.is_empty());
+        assert_eq!(
+            mailer.messages().await,
+            [] as [(lettre::address::Envelope, std::string::String); 0]
+        );
     }
 
     #[tokio::test]

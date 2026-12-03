@@ -11,7 +11,7 @@
  */
 
 /**
- * Exception based on [`RFC 7807`](https://datatracker.ietf.org/doc/html/rfc7807)
+ * Exception based on [`RFC 9457`](https://datatracker.ietf.org/doc/html/rfc9457)
  */
 export class Exception {
   /**

@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use geojson::PointType;
+use indexmap::IndexMap;
 use indoc::formatdoc;
 use ogcapi::{
     processes::Processor,
@@ -20,7 +21,6 @@ use ogcapi::{
 };
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use toasty::{schema::db::Type as DbType, stmt::Type as StmtType};
 use tracing::instrument;
 use utoipa::ToSchema;
@@ -185,7 +185,7 @@ impl Processor for HabitatDistanceProcess {
                     .title("Execution endpoint"),
                 ],
             },
-            inputs: HashMap::from([(
+            inputs: IndexMap::from([(
                 "coordinate".to_string(),
                 InputDescription {
                     description_type: DescriptionType {
@@ -199,7 +199,7 @@ impl Processor for HabitatDistanceProcess {
                     ..Default::default()
                 },
             )]),
-            outputs: HashMap::from([
+            outputs: IndexMap::from([
                 (
                     "habitatCode".to_string(),
                     OutputDescription {
@@ -343,6 +343,7 @@ mod tests {
         state::{CONTEXT, TaskLocalContext},
         util::Secret,
     };
+    use std::collections::HashMap;
 
     use super::*;
     use ogcapi::types::processes::Input;

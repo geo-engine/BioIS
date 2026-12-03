@@ -850,7 +850,7 @@ mod tests {
         let result = validate_and_extract_bbox(&collection_input, "name", "type");
         assert!(result.is_ok());
         let bbox_result = result.unwrap();
-        assert!(bbox_result.errors.is_empty());
+        assert_eq!(bbox_result.errors, [] as [std::string::String; 0]);
     }
 
     #[test]

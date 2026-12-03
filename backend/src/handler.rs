@@ -25,7 +25,7 @@ pub fn auth_router() -> OpenApiRouter<AppState> {
         .routes(routes!(auth_request_url_handler))
 }
 
-#[utoipa::path(get, path = "/health", responses((status = NO_CONTENT)))]
+#[utoipa::path(get, path = "/health", responses((status = NO_CONTENT, description = "The service is healthy")))]
 pub async fn health_handler() -> StatusCode {
     StatusCode::NO_CONTENT
 }

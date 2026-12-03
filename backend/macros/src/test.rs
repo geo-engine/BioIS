@@ -122,7 +122,7 @@ mod tests {
         };
         let args: TestArgs = syn::parse_quote!(task_context = crate::state::TaskContext::new(user));
 
-        let actual = test(args, input).to_string();
+        let actual = test(&args, &input).to_string();
         let expected = quote! {
             #[tokio::test(flavor = "multi_thread")]
             async fn it_tests_something() {
@@ -152,7 +152,7 @@ mod tests {
         };
         let args: TestArgs = syn::parse_quote!();
 
-        let actual = test(args, input).to_string();
+        let actual = test(&args, &input).to_string();
         let expected = quote! {
             #[tokio::test(flavor = "multi_thread")]
             async fn it_tests_something() {

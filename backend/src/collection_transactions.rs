@@ -37,10 +37,7 @@ mod tests {
 
         assert!(
             transactions
-                .create_collection(&Collection {
-                    id: "test".to_string(),
-                    ..Default::default()
-                })
+                .create_collection(&Collection::new("test"))
                 .await
                 .is_err()
         );
@@ -49,10 +46,7 @@ mod tests {
 
         assert!(
             transactions
-                .update_collection(&Collection {
-                    id: "test".to_string(),
-                    ..Default::default()
-                })
+                .update_collection(&Collection::new("test"))
                 .await
                 .is_err()
         );

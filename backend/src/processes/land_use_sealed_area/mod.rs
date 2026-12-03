@@ -17,8 +17,8 @@ use crate::{
         },
         parameters::{
             DataResource, DataResourceSchema, DocumentationSource, FeatureCollectionGeoJsonInput,
-            InputSpec, JsonInput, OutputSpec, RelativeJsonPointer, ToInputHashMap, ToOutputHashMap,
-            UnitForArea, Year,
+            InputSpec, JsonInput, OutputSpec, RelativeJsonPointer, ToInputIndexMap,
+            ToOutputIndexMap, UnitForArea, Year,
         },
         util::{set_min_max_in_schema, to_output_keys},
     },
@@ -318,7 +318,7 @@ impl LandUseSealedAreaProcess {
                     metadata: vec![],
                     r#type: generator.root_schema_for::<Option<JsonInput<PreviousLandUseSummary>>>(),
                 },
-            ].into_hash_map(),
+            ].into_index_map(),
             outputs: [
                 OutputSpec {
                     key: OutputKeys::LAND_USE_SUMMARY,
@@ -350,7 +350,7 @@ impl LandUseSealedAreaProcess {
                     description: "List of data sources and workflow references used for audits.",
                     r#type: generator.root_schema_for::<DataResource<Vec<DocumentationSource>>>(),
                 },
-            ].into_hash_map(),
+            ].into_index_map(),
         })
     }
 

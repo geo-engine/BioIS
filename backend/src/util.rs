@@ -424,8 +424,7 @@ mod tests {
         fn current_span_name() -> String {
             tracing::Span::current()
                 .metadata()
-                .map(|m| m.name().to_string())
-                .unwrap_or_default()
+                .map_or_default(|m| m.name().to_string())
         }
 
         let result = std::panic::catch_unwind(|| {
