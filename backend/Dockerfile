@@ -22,10 +22,8 @@ RUN mkdir -p src/bin && \
 RUN mkdir -p macros/src && touch macros/src/lib.rs
 COPY macros/Cargo.toml macros/Cargo.toml
 RUN cargo build --release
-RUN rm -rf \
-    src \
-    macros \
-    target/release/deps/libbiois_macros-*
+RUN cargo clean --release --package biois-macros && \
+    rm -rf src macros
 
 # Copy full source and build the release binary
 COPY conf ./conf
