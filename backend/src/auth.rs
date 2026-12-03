@@ -198,9 +198,7 @@ where
                 Err(error) => {
                     let (error_msg, status_code) = match &error {
                         geoengine_api_client::apis::Error::ResponseError(e) => (
-                            error_response(&error)
-                                .map(|e| e.message)
-                                .unwrap_or_default(),
+                            error_response(&error).map_or_default(|e| e.message),
                             e.status,
                         ),
                         error => (error.to_string(), StatusCode::INTERNAL_SERVER_ERROR),

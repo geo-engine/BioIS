@@ -828,7 +828,7 @@ fn site_row_into_output(
                     "Type \"{site_type}\"{was_point} with buffer distance of {buffer_distance_km}",
                     site_type = row.site_type,
                     buffer_distance_km = row.buffer_distance_km,
-                    was_point = row.area_m2.map(|_| " (was point)").unwrap_or_default(),
+                    was_point = row.area_m2.map_or_default(|_| " (was point)"),
                 ),
                 intersecting_biodiversity_sensitive_areas: row
                     .intersecting_biodiversity_sensitive_areas

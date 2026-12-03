@@ -1,5 +1,6 @@
 #![allow(
     clippy::used_underscore_binding,
+    clippy::used_underscore_items,
     reason = "For embedded NewTypes, toasty accesses the inner value via `_0`, cf. <https://github.com/tokio-rs/toasty/issues/1179>"
 )]
 
