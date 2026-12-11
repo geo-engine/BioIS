@@ -323,7 +323,6 @@ mod tests {
                             r#type: Default::default(),
                             params: GdalSourceParameters {
                                 data: "ndvi".into(),
-                                overview_level: None,
                             }
                             .into(),
                         }

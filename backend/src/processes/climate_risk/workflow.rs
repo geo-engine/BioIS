@@ -16,7 +16,6 @@ impl ClimateRiskProcess {
                 r#type: Default::default(),
                 params: GdalSourceParameters {
                     data: yearly_dataset_name(variable, model, scenario),
-                    overview_level: None,
                 }
                 .into(),
             }

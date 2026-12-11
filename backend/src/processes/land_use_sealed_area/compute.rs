@@ -511,7 +511,6 @@ fn imperviousness_raster_operator() -> RasterOperator {
         r#type: Default::default(),
         params: GdalSourceParameters {
             data: CONFIG.data_ids.land_use_imperviousness_builtup.clone(),
-            overview_level: None,
         }
         .into(),
     }))

@@ -1358,9 +1358,10 @@ dependencies = [
 [[package]]
 name = "geoengine-api-client"
 version = "0.10.0"
-source = "git+https://github.com/geo-engine/geoengine?rev=dcc99e84b4ebd67034db355c74b072babf0e1b57#dcc99e84b4ebd67034db355c74b072babf0e1b57"
+source = "git+https://github.com/geo-engine/geoengine?rev=65dab58d29ae0dbc82eb63231a928b38c09696e2#65dab58d29ae0dbc82eb63231a928b38c09696e2"
 dependencies = [
  "chrono",
+ "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",
@@ -4952,7 +4953,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
