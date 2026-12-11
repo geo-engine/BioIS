@@ -414,7 +414,7 @@ impl Processor for ClimateRiskProcess {
         let variables = resolve_variables(&inputs.variables);
 
         let configuration = CONFIG.geoengine.api_config(CONTEXT.session_token().ok());
-        let (mut outputs, computation_ids) = compute_climate(
+        let (outputs, computation_ids) = compute_climate(
             &configuration,
             &point,
             &ClimatePeriods {
@@ -426,18 +426,20 @@ impl Processor for ClimateRiskProcess {
             &selected_scenarios,
             &model_props,
         )
-        .await?;
+        .await;
+
+        // the queries that ran are charged even if the outputs failed
+        for computation_id in computation_ids.iter().filter(|id| id.is_some()) {
+            add_credits_used_pending(self.db.clone(), configuration.clone(), *computation_id)
+                .await?;
+        }
+        let mut outputs = outputs?;
 
         if should_reflect_inputs {
             outputs.inputs = Some(inputs);
         }
         if !include_raw_ensemble {
             outputs.raw_ensemble_data = None;
-        }
-
-        for computation_id in computation_ids.iter().filter(|id| id.is_some()) {
-            add_credits_used_pending(self.db.clone(), configuration.clone(), *computation_id)
-                .await?;
         }
 
         Ok(outputs)
@@ -468,14 +470,15 @@ fn validate_inputs(
     if start_year < FUTURE_START_YEAR {
         anyhow::bail!("Start year must be at least {FUTURE_START_YEAR}");
     }
-    // The window covers `start..start + range`, so its last year is `start + range - 1`.
-    if start_year + range - 1 > FUTURE_END_YEAR {
+    // The window covers `start..start + range`, so its last year is `start + range - 1`. Written
+    // without the sum, which overflows for years beyond the schema's range.
+    if start_year > FUTURE_END_YEAR + 1 - range {
         anyhow::bail!("The analysis period must end by {FUTURE_END_YEAR}");
     }
     if reference_year < HISTORICAL_START_YEAR {
         anyhow::bail!("Reference period start year must be at least {HISTORICAL_START_YEAR}");
     }
-    if reference_year + REFERENCE_YEARS - 1 > HISTORICAL_END_YEAR {
+    if reference_year > HISTORICAL_END_YEAR + 1 - REFERENCE_YEARS {
         anyhow::bail!("The reference period must end by {HISTORICAL_END_YEAR}");
     }
     Ok(())
@@ -741,6 +744,8 @@ mod tests {
             (Year(2071), YearRange(30), Year(1985), true), // same with the max range
             (Year(2072), YearRange(30), Year(1981), false), // analysis ends in 2101
             (Year(2050), YearRange(30), Year(1986), false), // reference ends in 2015
+            (Year(u16::MAX), YearRange(30), Year(1981), false), // would overflow `start + range`
+            (Year(2050), YearRange(30), Year(u16::MAX), false), // same for the reference
         ];
         for &(start, range, reference, expected_ok) in cases {
             let ok = validate_inputs(start, range, reference).is_ok();

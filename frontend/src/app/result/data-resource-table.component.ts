@@ -199,7 +199,9 @@ export class DataResourceTableComponent {
 
   formatValue(column: Column, element: Row): string {
     const value = element[column.key];
-    if (typeof value !== 'number') return String(value);
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'string') return value;
+    if (typeof value !== 'number') return JSON.stringify(value);
     return new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(value);
   }
 

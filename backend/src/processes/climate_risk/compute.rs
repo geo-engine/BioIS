@@ -9,7 +9,7 @@ use crate::{
     util::{error_response, register_processing_graph, to_api_vector_process},
 };
 use anyhow::Result;
-use futures::{TryStreamExt, stream::StreamExt};
+use futures::stream::StreamExt;
 use geoengine_api_client::{
     apis::{configuration::Configuration, ogcwfs_api::WfsHandlerError, ogcwfs_api::wfs_handler},
     models::{
@@ -277,70 +277,52 @@ impl TryFrom<ClimateRiskOutputs> for ExecuteResults {
                 .push(row);
         }
         for (scenario, rows) in rows_by_scenario {
-            match climate_risk_scenario_data_resource(
+            let value = climate_risk_scenario_data_resource(
                 scenario,
                 rows,
                 analysis_period,
                 reference_period,
                 scenario_notes.remove(&scenario),
             )
-            .to_input_value()
-            {
-                Ok(value) => {
-                    result.insert(
-                        scenario.name().to_string(),
-                        ExecuteResult {
-                            output: Output {
-                                format: Some(json_format()),
-                                transmission_mode: Default::default(),
-                            },
-                            data: InlineOrRefData::QualifiedInputValue(QualifiedInputValue {
-                                value,
-                                format: Format {
-                                    media_type: Some(
-                                        "application/vnd.dataresource+json".to_string(),
-                                    ),
-                                    encoding: None,
-                                    schema: None,
-                                },
-                            }),
+            .to_input_value()?;
+            result.insert(
+                scenario.name().to_string(),
+                ExecuteResult {
+                    output: Output {
+                        format: Some(json_format()),
+                        transmission_mode: Default::default(),
+                    },
+                    data: InlineOrRefData::QualifiedInputValue(QualifiedInputValue {
+                        value,
+                        format: Format {
+                            media_type: Some("application/vnd.dataresource+json".to_string()),
+                            encoding: None,
+                            schema: None,
                         },
-                    );
-                }
-                Err(error) => tracing::warn!(
-                    "Failed to serialize the climate-risk output for scenario `{}`: {error}",
-                    scenario.name()
-                ),
-            }
+                    }),
+                },
+            );
         }
 
         if let Some(raw_ensemble_data) = outputs.raw_ensemble_data {
-            match raw_ensemble_data.to_input_value() {
-                Ok(value) => {
-                    result.insert(
-                        "rawEnsembleData".to_string(),
-                        ExecuteResult {
-                            output: Output {
-                                format: Some(json_format()),
-                                transmission_mode: Default::default(),
-                            },
-                            data: InlineOrRefData::QualifiedInputValue(QualifiedInputValue {
-                                value,
-                                format: Format {
-                                    media_type: Some(
-                                        "application/vnd.dataresource+json".to_string(),
-                                    ),
-                                    encoding: None,
-                                    schema: None,
-                                },
-                            }),
+            let value = raw_ensemble_data.to_input_value()?;
+            result.insert(
+                "rawEnsembleData".to_string(),
+                ExecuteResult {
+                    output: Output {
+                        format: Some(json_format()),
+                        transmission_mode: Default::default(),
+                    },
+                    data: InlineOrRefData::QualifiedInputValue(QualifiedInputValue {
+                        value,
+                        format: Format {
+                            media_type: Some("application/vnd.dataresource+json".to_string()),
+                            encoding: None,
+                            schema: None,
                         },
-                    );
-                }
-                Err(error) => {
-                    tracing::warn!("Failed to serialize the raw ensemble data output: {error}");
-                }
-            }
+                    }),
+                },
+            );
         }
 
         Ok(result)
@@ -470,8 +452,9 @@ fn build_workflows(
 // plus one historical-reference workflow per variable.
 const MAX_CONCURRENT_GEOENGINE_REQUESTS: usize = 8;
 
-/// Runs async jobs with bounded concurrency, yielding results in input order.
-async fn run_limited<F, Fut, T, E>(jobs: Vec<F>) -> Result<Vec<T>, E>
+/// Runs async jobs with bounded concurrency, yielding results in input order. A failed job does
+/// not stop the others, so the caller still learns of every job that ran.
+async fn run_limited<F, Fut, T, E>(jobs: Vec<F>) -> Vec<Result<T, E>>
 where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = Result<T, E>>,
@@ -480,7 +463,7 @@ where
     // otherwise a workflow's data is attributed to the wrong (variable, scenario) pair.
     futures::stream::iter(jobs.into_iter().map(|job| job()))
         .buffered(MAX_CONCURRENT_GEOENGINE_REQUESTS)
-        .try_collect()
+        .collect()
         .await
 }
 
@@ -650,8 +633,9 @@ fn log_wfs_results(workflow_requests: &[WorkflowRequest], results: &[WfsQueryRes
 /// Registers and queries `GeoEngine` workflows for all requested variable/scenario/model
 /// combinations plus the historical reference, then aggregates the results into
 /// [`ClimateRiskOutputs`].
-/// Also returns the geoengine computation ids of all executed WFS queries for credit accounting.
-#[instrument(skip(configuration), err(Debug))]
+/// Also returns the geoengine computation ids of all executed WFS queries for credit accounting,
+/// also if the outputs failed.
+#[instrument(skip(configuration))]
 pub(crate) async fn compute_climate(
     configuration: &Configuration,
     coordinate: &PointType,
@@ -659,7 +643,7 @@ pub(crate) async fn compute_climate(
     variables: &[ClimateVariable],
     scenarios: &[ClimateScenario],
     models: &[ClimateModelProperties],
-) -> Result<(ClimateRiskOutputs, Vec<ComputationId>)> {
+) -> (Result<ClimateRiskOutputs>, Vec<ComputationId>) {
     let Year(start_year) = periods.analysis_start;
     let YearRange(range) = periods.range;
     let Year(reference_year) = periods.reference_start;
@@ -667,7 +651,7 @@ pub(crate) async fn compute_climate(
     // floating-point edge cases on cell boundaries.
     const POINT_BBOX_HALF_SPAN: f64 = 0.0001;
     if variables.is_empty() || scenarios.is_empty() || models.is_empty() {
-        return Ok((ClimateRiskOutputs::default(), Vec::new()));
+        return (Ok(ClimateRiskOutputs::default()), Vec::new());
     }
 
     let end_analysis = start_year + range;
@@ -703,28 +687,30 @@ pub(crate) async fn compute_climate(
             move || run_workflow(configuration, request, bbox, time)
         })
         .collect();
-    let mut analysis_results = run_limited(jobs).await?;
-    let reference_results = analysis_results.split_off(analysis_requests.len());
-    log_wfs_results(&analysis_requests, &analysis_results);
-    log_wfs_results(&reference_requests, &reference_results);
+    let results = run_limited(jobs).await;
 
-    // Every WFS query is a geoengine computation that must be reported for credit accounting.
-    let computation_ids: Vec<ComputationId> = analysis_results
+    // Every WFS query that ran is a geoengine computation that must be reported for credit
+    // accounting, also if another one failed.
+    let computation_ids: Vec<ComputationId> = results
         .iter()
-        .chain(reference_results.iter())
-        .filter_map(|result| result.computation_id)
+        .filter_map(|result| result.as_ref().ok()?.computation_id)
         .collect();
 
-    let (rows, raw_rows) = aggregate_rows(
-        &analysis_results,
-        &reference_results,
-        &analysis_requests,
-        &reference_requests,
-    )?;
+    let outputs = (|| {
+        let mut analysis_results = results.into_iter().collect::<Result<Vec<_>>>()?;
+        let reference_results = analysis_results.split_off(analysis_requests.len());
+        log_wfs_results(&analysis_requests, &analysis_results);
+        log_wfs_results(&reference_requests, &reference_results);
 
-    let scenario_notes = scenario_notes(&rows);
-    Ok((
-        ClimateRiskOutputs {
+        let (rows, raw_rows) = aggregate_rows(
+            &analysis_results,
+            &reference_results,
+            &analysis_requests,
+            &reference_requests,
+        )?;
+
+        let scenario_notes = scenario_notes(&rows);
+        Ok(ClimateRiskOutputs {
             analysis_period: Some(analysis_period),
             reference_period: Some(reference_period),
             climate_risk: rows,
@@ -735,9 +721,9 @@ pub(crate) async fn compute_climate(
                 Some(raw_ensemble_data_resource(raw_rows))
             },
             inputs: None,
-        },
-        computation_ids,
-    ))
+        })
+    })();
+    (outputs, computation_ids)
 }
 
 /// One WFS query result together with the geoengine computation id reported for it,
@@ -935,30 +921,27 @@ const MIN_MODEL_AGREEMENT: f64 = 0.8;
 
 /// Variance of the yearly values around their linear trend: the year-to-year variability within
 /// the window. Without detrending, a forced trend (e.g. warming within 30 years) would count as
-/// noise and inflate the uncertainty.
+/// noise and inflate the uncertainty. Each value comes with its year, so a year without data
+/// does not shift the later ones.
 #[allow(
     clippy::cast_precision_loss,
     reason = "A window has at most a few dozen years."
 )]
-pub(crate) fn residual_variance(values: &[f64]) -> Option<f64> {
-    if values.len() < 3 {
+pub(crate) fn residual_variance(years: &[(usize, f64)]) -> Option<f64> {
+    if years.len() < 3 {
         return None;
     }
-    let n = values.len() as f64;
-    let x_mean = (n - 1.0) / 2.0;
-    let y_mean = values.iter().sum::<f64>() / n;
-    let (sxy, sxx) = values
-        .iter()
-        .enumerate()
-        .fold((0.0, 0.0), |(sxy, sxx), (i, y)| {
-            let dx = i as f64 - x_mean;
-            (sxy + dx * (y - y_mean), sxx + dx * dx)
-        });
+    let n = years.len() as f64;
+    let x_mean = years.iter().map(|&(x, _)| x as f64).sum::<f64>() / n;
+    let y_mean = years.iter().map(|&(_, y)| y).sum::<f64>() / n;
+    let (sxy, sxx) = years.iter().fold((0.0, 0.0), |(sxy, sxx), &(x, y)| {
+        let dx = x as f64 - x_mean;
+        (sxy + dx * (y - y_mean), sxx + dx * dx)
+    });
     let slope = sxy / sxx;
-    let residuals = values
+    let residuals = years
         .iter()
-        .enumerate()
-        .map(|(i, y)| (y - y_mean - slope * (i as f64 - x_mean)).powi(2))
+        .map(|&(x, y)| (y - y_mean - slope * (x as f64 - x_mean)).powi(2))
         .sum::<f64>();
     Some(residuals / (n - 2.0))
 }
@@ -1052,12 +1035,13 @@ pub(crate) fn outputs_from_feature_collection(
         anyhow::bail!(NO_MODEL_COVERAGE_ERROR);
     }
 
-    // One feature per time step (year).
-    let mut acc: HashMap<String, Vec<f64>> = HashMap::new();
+    // One feature per time step (year), in time order as the WFS returns a time series; the
+    // feature index is the year within the window.
+    let mut acc: HashMap<String, Vec<(usize, f64)>> = HashMap::new();
     let mut models_without_data = Vec::new();
     let mut models_with_invalid_data = Vec::new();
 
-    for feature in &feature_collection.features {
+    for (year, feature) in feature_collection.features.iter().enumerate() {
         let Some(properties) = feature.get("properties") else {
             continue;
         };
@@ -1066,7 +1050,9 @@ pub(crate) fn outputs_from_feature_collection(
             let model_name = &model.id;
             if let Some(value) = properties.get(model_name.as_str()) {
                 if let Some(value) = value.as_f64().or_else(|| value.as_i64().map(|v| v as f64)) {
-                    acc.entry(model_name.clone()).or_default().push(value);
+                    acc.entry(model_name.clone())
+                        .or_default()
+                        .push((year, value));
                 } else if !models_with_invalid_data.contains(model_name) {
                     models_with_invalid_data.push(model_name.clone());
                 }
@@ -1091,9 +1077,11 @@ pub(crate) fn outputs_from_feature_collection(
     Ok(acc
         .into_iter()
         .map(|(model, values)| {
+            let residual_variance = residual_variance(&values);
+            let values: Vec<f64> = values.into_iter().map(|(_, value)| value).collect();
             let years = ModelYears {
                 mean: values.iter().sum::<f64>() / values.len() as f64,
-                residual_variance: residual_variance(&values),
+                residual_variance,
                 values,
             };
             (model, years)
@@ -1291,6 +1279,9 @@ mod tests {
         reason = "The test series has a handful of values."
     )]
     fn it_detrends_the_yearly_variability() {
+        let residual_variance = |values: &[f64]| {
+            residual_variance(&values.iter().copied().enumerate().collect::<Vec<_>>())
+        };
         assert_eq!(residual_variance(&[1.0, 2.0]), None);
         assert_abs_diff_eq!(residual_variance(&[1.0, 2.0, 3.0, 4.0, 5.0]).unwrap(), 0.0);
 
@@ -1311,6 +1302,13 @@ mod tests {
             epsilon = 1e-9
         );
         assert!(plain_variance(&trended) > 2.0 * residual_variance(&trended).unwrap());
+    }
+
+    #[test]
+    fn it_regresses_on_the_years_with_data() {
+        // a linear trend with the third year missing has no variability around it
+        let years = [(0, 1.0), (1, 2.0), (3, 4.0), (4, 5.0)];
+        assert_abs_diff_eq!(super::residual_variance(&years).unwrap(), 0.0);
     }
 
     #[test]
@@ -1870,19 +1868,20 @@ mod tests {
     }
 
     #[test]
-    fn it_preserves_job_order_and_propagates_errors() {
+    fn it_preserves_job_order_and_keeps_running_after_an_error() {
         let jobs: Vec<_> = (0..20)
             .map(|i| move || async move { Ok::<_, ()>(i * 2) })
             .collect();
-        let results = futures::executor::block_on(run_limited(jobs)).unwrap();
-        let expected: Vec<_> = (0..20).map(|i| i * 2).collect();
+        let results = futures::executor::block_on(run_limited(jobs));
+        let expected: Vec<_> = (0..20).map(|i| Ok(i * 2)).collect();
         assert_eq!(results, expected);
 
+        // a failed job does not stop the others
         let failing: Vec<_> = (0..3)
             .map(|i| move || async move { if i == 1 { Err("boom") } else { Ok(i) } })
             .collect();
-        let error = futures::executor::block_on(run_limited(failing)).unwrap_err();
-        assert_eq!(error, "boom");
+        let results = futures::executor::block_on(run_limited(failing));
+        assert_eq!(results, [Ok(0), Err("boom"), Ok(2)]);
     }
 
     #[test]
@@ -2115,8 +2114,8 @@ mod tests {
             &[ClimateScenario::Ssp245],
             &models,
         )
-        .await
-        .expect("climate-risk query against the live GeoEngine failed");
+        .await;
+        let outputs = outputs.expect("climate-risk query against the live GeoEngine failed");
 
         let rows = &outputs.climate_risk;
         assert_eq!(rows.len(), 2, "expected one row per variable: {rows:?}");
