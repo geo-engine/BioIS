@@ -892,7 +892,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Process execution results",
             "content": {
               "application/json": {
                 "schema": {
@@ -1215,10 +1215,10 @@
           "ssp245": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Summary table for SSP2-4.5."
@@ -1226,10 +1226,10 @@
           "ssp370": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Summary table for SSP3-7.0."
@@ -1237,10 +1237,10 @@
           "ssp585": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Summary table for SSP5-8.5."
@@ -1248,10 +1248,10 @@
           "rawEnsembleData": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
               },
               {
-                "$ref": "https://datapackage.org/profiles/2.0/dataresource.json"
+                "type": "null"
               }
             ],
             "description": "Per-model raw values for each variable x scenario combination."
@@ -1259,11 +1259,11 @@
           "inputs": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ClimateRiskInputs",
                 "description": "The submitted inputs, echoed back."
+              },
+              {
+                "type": "null"
               }
             ]
           }

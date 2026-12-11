@@ -128,7 +128,7 @@ pub struct ClimateRiskProcessResponses {
     post,
     path = "/processes/climate-risk/execution",
     tag = "Processes",
-    responses((status = OK, body = ClimateRiskProcessResponses))
+    responses((status = OK, description = "Process execution results", body = ClimateRiskProcessResponses))
 )]
 fn execute_climate_risk(Json(_input): Json<ClimateRiskProcessParams>) {}
 
