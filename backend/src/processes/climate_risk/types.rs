@@ -607,7 +607,7 @@ mod tests {
         for class in ProbabilityClass::ALL {
             let number = class.number();
             assert!((1..=10).contains(&number));
-            assert!(!class.label().is_empty());
+            assert_ne!(class.label(), "");
             assert!(class.color().starts_with('#'));
             assert!(class.return_period_years() > 0);
             assert!(class.threshold() > 0.0);

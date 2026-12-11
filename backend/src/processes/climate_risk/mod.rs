@@ -6,6 +6,7 @@ use crate::{
     state::{CONTEXT, TaskLocalContext},
 };
 use anyhow::{Context, Result};
+use indexmap::IndexMap;
 use ogcapi::{
     processes::Processor,
     types::{
@@ -150,7 +151,7 @@ fn models_schema(generator: &mut schemars::SchemaGenerator) -> serde_json::Value
     root.to_value()
 }
 
-fn build_inputs(generator: &mut schemars::SchemaGenerator) -> HashMap<String, InputDescription> {
+fn build_inputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, InputDescription> {
     let mut year_begin_schema = generator.root_schema_for::<Year>().to_value();
     year_begin_schema["minimum"] = serde_json::json!(FUTURE_START_YEAR);
     // The latest start that still fits the shortest window.
@@ -163,7 +164,7 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> HashMap<String, In
         serde_json::json!(HISTORICAL_END_YEAR + 1 - REFERENCE_YEARS);
     reference_year_begin_schema["default"] = serde_json::json!(default_reference_year_begin().0);
 
-    HashMap::from([
+    IndexMap::from([
         (
             "coordinate".to_string(),
             InputDescription {
@@ -247,13 +248,13 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> HashMap<String, In
     ])
 }
 
-fn build_outputs(generator: &mut schemars::SchemaGenerator) -> HashMap<String, OutputDescription> {
+fn build_outputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, OutputDescription> {
     // The registry is the single source of truth for which scenarios can be produced: advertising a
     // scenario no registered model supports would leave the client sending an output that is then
     // dropped (see `resolve_requests`), i.e. a control that silently does nothing.
     let models: Vec<ClimateModelProperties> = registry().values().cloned().collect();
     let available_scenarios = resolve_available_scenarios(&models);
-    let mut outputs = HashMap::from([
+    let mut outputs = IndexMap::from([
         (
             "inputs".to_string(),
             OutputDescription {
@@ -753,13 +754,13 @@ mod tests {
     #[test]
     fn it_resolves_models() {
         let (models, _props, dropped) = resolve_models(&[]);
-        assert!(!models.is_empty());
-        assert!(dropped.is_empty());
+        assert_ne!(models.len(), 0);
+        assert_eq!(dropped, Vec::<String>::new());
 
         let first_model = models[0].clone();
         let (models, _props, dropped) = resolve_models(std::slice::from_ref(&first_model));
         assert_eq!(models, vec![first_model]);
-        assert!(dropped.is_empty());
+        assert_eq!(dropped, Vec::<String>::new());
 
         let (_, _, dropped) = resolve_models(&["nonexistent-model".to_string()]);
         assert_eq!(dropped, vec!["nonexistent-model".to_string()]);
