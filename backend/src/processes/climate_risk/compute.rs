@@ -6,12 +6,15 @@ use crate::{
         DataResource, DataResourceName, Days, Fields, TableSchemaField, TableSchemaType, Year,
         YearRange,
     },
-    util::{error_response, register_processing_graph, to_api_vector_process},
+    util::{error_response, to_api_vector_process},
 };
 use anyhow::Result;
 use futures::stream::StreamExt;
 use geoengine_api_client::{
-    apis::{configuration::Configuration, ogcwfs_api::WfsHandlerError, ogcwfs_api::wfs_handler},
+    apis::{
+        configuration::Configuration, ogcwfs_api::WfsHandlerError, ogcwfs_api::wfs_handler,
+        processing_graphs_api::register_processing_graph_handler,
+    },
     models::{
         ColumnNames, Coordinate2D, FeatureAggregationMethod, GeoJson, MockPointSource,
         MockPointSourceParameters, Names, RasterVectorJoin, RasterVectorJoinParameters,
@@ -483,7 +486,7 @@ async fn run_workflow(
     bbox: &str,
     time: &str,
 ) -> Result<WfsQueryResult> {
-    let workflow_id = register_processing_graph(configuration, &request.workflow)
+    let workflow_id = register_processing_graph_handler(configuration, request.workflow.clone())
         .await
         .map_err(|error| unpack_join_error(&error, "register a workflow"))?
         .id
