@@ -19,15 +19,13 @@ async fn main() -> anyhow::Result<()> {
 
 /// Whether the server on `port` answers `GET /health` with a 2xx status within a second.
 async fn is_healthy(port: u16) -> bool {
-    let Ok(client) = reqwest::Client::builder()
+    reqwest::Client::builder()
         .timeout(Duration::from_secs(1))
         // a proxy from the container's environment must not intercept a localhost probe
         .no_proxy()
         .build()
-    else {
-        return false;
-    };
-    client
+        // only fails if the TLS backend cannot start; the panic exits non-zero, i.e. unhealthy
+        .expect("a plain HTTP client always builds")
         .get(format!("http://127.0.0.1:{port}/health"))
         .send()
         .await
