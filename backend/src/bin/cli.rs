@@ -147,5 +147,7 @@ mod tests {
             .unwrap()
             .port();
         assert!(check_health(port).await.is_err());
+        // the command probes the configured port, whose result depends on what runs locally
+        let _ = HealthcheckCommand.run().await;
     }
 }
