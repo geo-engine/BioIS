@@ -2,7 +2,6 @@ use anyhow::{Context, Result};
 use biois::{CONFIG, db::DbHandle, server, setup_tracing};
 use clap::Parser;
 use std::ffi::OsString;
-use std::process::exit;
 use std::time::Duration;
 use toasty_cli::{Config, ToastyCli};
 
@@ -11,7 +10,7 @@ async fn main() -> Result<()> {
     match Cli::parse().command {
         Command::Database(cmd) => cmd.run().await,
         Command::OpenAPI(cmd) => cmd.run().await,
-        Command::Healthcheck => exit(i32::from(!is_healthy(CONFIG.server.port).await)),
+        Command::Healthcheck(cmd) => cmd.run().await,
     }
 }
 
@@ -32,11 +31,11 @@ enum Command {
     #[command(name = "openapi")]
     OpenAPI(OpenAPICommand),
 
-    /// Exit with 0 if the server on the configured port is healthy, else with 1
+    /// Exit with 0 if the server on the configured port is healthy, else with an error
     ///
     /// The container probe of `k8s/pod.yaml`: under podman an `httpGet` probe runs `curl` inside
     /// the container, and the distroless image has no `curl` (nor a shell).
-    Healthcheck,
+    Healthcheck(HealthcheckCommand),
 }
 
 #[derive(Parser, Debug)]
@@ -82,19 +81,27 @@ impl OpenAPICommand {
     }
 }
 
-/// Whether the server on `port` answers `GET /health` with a 2xx status within a second.
-async fn is_healthy(port: u16) -> bool {
+#[derive(Parser, Debug)]
+struct HealthcheckCommand;
+
+impl HealthcheckCommand {
+    async fn run(self) -> Result<()> {
+        check_health(CONFIG.server.port).await
+    }
+}
+
+/// Fails unless the server on `port` answers `GET /health` with a 2xx status within a second.
+async fn check_health(port: u16) -> Result<()> {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(1))
         // a proxy from the container's environment must not intercept a localhost probe
         .no_proxy()
-        .build()
-        // only fails if the TLS backend cannot start; the panic exits non-zero, i.e. unhealthy
-        .expect("a plain HTTP client always builds")
+        .build()?
         .get(format!("http://127.0.0.1:{port}/health"))
         .send()
-        .await
-        .is_ok_and(|response| response.status().is_success())
+        .await?
+        .error_for_status()?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -122,8 +129,16 @@ mod tests {
 
     #[tokio::test]
     async fn it_checks_health() {
-        assert!(is_healthy(serve(StatusCode::NO_CONTENT).await).await);
-        assert!(!is_healthy(serve(StatusCode::INTERNAL_SERVER_ERROR).await).await);
+        assert!(
+            check_health(serve(StatusCode::NO_CONTENT).await)
+                .await
+                .is_ok()
+        );
+        assert!(
+            check_health(serve(StatusCode::INTERNAL_SERVER_ERROR).await)
+                .await
+                .is_err()
+        );
         // nothing listens on the port of a dropped listener
         let port = TcpListener::bind("127.0.0.1:0")
             .await
@@ -131,6 +146,6 @@ mod tests {
             .local_addr()
             .unwrap()
             .port();
-        assert!(!is_healthy(port).await);
+        assert!(check_health(port).await.is_err());
     }
 }
