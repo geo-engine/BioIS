@@ -46,13 +46,13 @@ spec:
       readinessProbe:
         exec:
           # distroless image: no curl for an httpGet probe under podman
-          command: ["/usr/local/bin/biois-server", "healthcheck"]
+          command: ["/usr/local/bin/biois-cli", "healthcheck"]
         initialDelaySeconds: 5
         periodSeconds: 5
       livenessProbe:
         exec:
           # distroless image: no curl for an httpGet probe under podman
-          command: ["/usr/local/bin/biois-server", "healthcheck"]
+          command: ["/usr/local/bin/biois-cli", "healthcheck"]
         initialDelaySeconds: 15
         periodSeconds: 10
       envFrom:
