@@ -227,6 +227,7 @@ where
 mod tests {
 
     use super::*;
+
     use geoengine_api_client::models::{
         ColumnNames, Default as ColumnNamesDefault, FeatureAggregationMethod, GdalSource,
         GdalSourceParameters, RasterOperator, RasterVectorJoin, RasterVectorJoinParameters,
@@ -257,7 +258,6 @@ mod tests {
                             r#type: Default::default(),
                             params: GdalSourceParameters {
                                 data: "ndvi".into(),
-                                overview_level: None,
                             }
                             .into(),
                         }

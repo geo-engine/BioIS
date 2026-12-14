@@ -71,7 +71,8 @@ clap = { version = "4.6", features = ["derive"] }
 config = "0.15"
 futures = "0.3"
 geo-types = "0.7"
-geoengine-api-client = "0.10.0"
+# shortcut: pinned to feat/md-gdal-source until the client is released
+geoengine-api-client = { git = "https://github.com/geo-engine/geoengine", rev = "65dab58d29ae0dbc82eb63231a928b38c09696e2" }
 geojson = "1.0"
 indexmap = "2"
 indoc = "2.0"
@@ -97,6 +98,7 @@ schemars = "1.2"
 serde = { version = "1.0", features = ["derive", "rc"] }
 serde_json = "1.0"
 tempfile = "3.27"
+toml = "0.8"
 toasty = { version = "0.11", features = ["migration", "postgresql", "serde"] }
 toasty-cli = "0.11"
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros"] }

@@ -94,11 +94,16 @@ export class ResultComponent {
       .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey)) // TODO: get order from process description when available
       .map(([key, rawValue]) => {
         const value = fixDataValue(rawValue) as unknown;
+        const innerValue = value instanceof QualifiedInputValue ? (value.value as unknown) : value;
+        const type = this.typeOfValue(value);
+        // only a data resource names and describes itself
+        const isTable = type === ResultType.JsonTable;
         return {
           key,
-          title: this.fieldName(key),
-          value: value instanceof QualifiedInputValue ? (value.value as unknown) : value,
-          type: this.typeOfValue(value),
+          title: (isTable ? dataResourceTitle(innerValue) : undefined) ?? this.fieldName(key),
+          description: isTable ? dataResourceDescription(innerValue) : undefined,
+          value: innerValue,
+          type,
         };
       });
   });
@@ -219,6 +224,21 @@ export class ResultComponent {
       this.asJsonTableRows(value),
     );
   }
+}
+
+/** A data resource's `description`, e.g. a note on how to read a climate-risk table. */
+function dataResourceDescription(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if ('description' in value && typeof value.description === 'string') return value.description;
+  return undefined;
+}
+
+/** Returns the Data Resource name when a result value contains one. */
+function dataResourceTitle(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if ('title' in value && typeof value.title === 'string') return value.title;
+  if ('name' in value && typeof value.name === 'string') return value.name;
+  return undefined;
 }
 
 enum ResultType {
