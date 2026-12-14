@@ -31,10 +31,10 @@ COPY database ./database
 COPY macros ./macros
 COPY src ./src
 COPY Toasty.toml ./
-RUN cargo build --release --bin biois-server
+RUN cargo build --release --bin biois-server --bin biois-cli
 
-# Strip the binary to reduce size if possible
-RUN strip target/release/biois-server || true
+# Strip the binaries to reduce size if possible
+RUN strip target/release/biois-server target/release/biois-cli || true
 
 # Create an empty directory to use as workdir in the final image
 RUN mkdir /emptydir
@@ -44,6 +44,8 @@ FROM gcr.io/distroless/cc-debian13:nonroot
 
 # Copy ca-certificates and the built binary
 COPY --from=builder /usr/src/biois/target/release/biois-server /usr/local/bin/biois-server
+# the container probe of k8s/pod.yaml, see `biois-cli healthcheck`
+COPY --from=builder /usr/src/biois/target/release/biois-cli /usr/local/bin/biois-cli
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /emptydir /biois
 
