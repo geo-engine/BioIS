@@ -2,20 +2,17 @@ use anyhow::{Context, Result};
 use biois::{CONFIG, db::DbHandle, server, setup_tracing};
 use clap::Parser;
 use std::ffi::OsString;
+use std::process::exit;
 use std::time::Duration;
 use toasty_cli::{Config, ToastyCli};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Database(cmd) => cmd.run().await?,
-        Command::OpenAPI(cmd) => cmd.run().await?,
-        Command::Healthcheck => {
-            std::process::exit(i32::from(!is_healthy(CONFIG.server.port).await));
-        }
+        Command::Database(cmd) => cmd.run().await,
+        Command::OpenAPI(cmd) => cmd.run().await,
+        Command::Healthcheck => exit(i32::from(!is_healthy(CONFIG.server.port).await)),
     }
-
-    Ok(())
 }
 
 #[derive(Parser, Debug)]
