@@ -4,7 +4,7 @@
 
 For every request, `climate-risk` builds this GeoEngine workflow over the raw daily NEX-GDDP-CMIP6 files on S3:
 
-`MdGdalSource → Expression → TemporalRasterAggregation (yearly sum) → RasterVectorJoin`
+`MultiDimensionalGdalSource → Expression → TemporalRasterAggregation (yearly sum) → RasterVectorJoin`
 
 These files store **one compressed block per day for the whole globe** (`[1, 600, 1440]`, DEFLATE, about 244 MB per year file). To read one point for one day, GDAL must download that day's global block. A query over N years therefore downloads N whole files.
 
