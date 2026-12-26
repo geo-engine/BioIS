@@ -365,6 +365,12 @@ impl Processor for ClimateRiskProcess {
             inputs.year_range,
             inputs.reference_year_begin,
         )?;
+        validate_models(&inputs.models)?;
+        // Only rejects unknown outputs; which scenarios the models provide is resolved in `execute`.
+        resolve_requests(
+            &execute.outputs.keys().cloned().collect(),
+            ClimateScenario::FUTURE,
+        )?;
 
         Ok(ClimateRiskProcessParams {
             inputs,
@@ -386,17 +392,12 @@ impl Processor for ClimateRiskProcess {
             );
         }
         if model_props.is_empty() {
-            let detail = if !dropped_models.is_empty() {
-                format!(
-                    "; none of the requested models ({}) are available",
-                    dropped_models.join(", ")
-                )
-            } else if let Err(problem) = &*MODEL_REGISTRY {
-                format!("; {problem}")
-            } else {
-                "; the model registry is empty".to_string()
+            // `parse` rejected unknown models, so the registry is at fault.
+            let detail = match &*MODEL_REGISTRY {
+                Err(problem) => problem,
+                Ok(_) => "the model registry is empty",
             };
-            anyhow::bail!("No climate models valid / available{detail}");
+            anyhow::bail!("No climate models valid / available; {detail}");
         }
         inputs.models = filtered_models;
 
@@ -482,6 +483,19 @@ fn validate_inputs(
     }
     if reference_year > HISTORICAL_END_YEAR + 1 - REFERENCE_YEARS {
         anyhow::bail!("The reference period must end by {HISTORICAL_END_YEAR}");
+    }
+    Ok(())
+}
+
+/// Rejects a request that names only unknown models. An empty registry is not the client's fault,
+/// so it is left to `execute`.
+fn validate_models(specified_models: &[String]) -> Result<()> {
+    let (_, model_props, dropped_models) = resolve_models(specified_models);
+    if model_props.is_empty() && !registry().is_empty() {
+        anyhow::bail!(
+            "No climate models valid / available; none of the requested models ({}) are available",
+            dropped_models.join(", ")
+        );
     }
     Ok(())
 }
@@ -739,25 +753,53 @@ mod tests {
         }
     }
 
-    #[crate::test]
-    async fn it_rejects_a_window_past_the_data_when_parsing(db: DbHandle) {
-        let execute: Execute = serde_json::from_value(json!({
+    /// The message of the error of `parse`, which the server answers with 400, but one of
+    /// `execute` with 500.
+    async fn parse_error(
+        db: DbHandle,
+        inputs: serde_json::Value,
+        outputs: serde_json::Value,
+    ) -> String {
+        let mut execute = json!({
             "inputs": {
                 "coordinate": {
                     "value": { "type": "Point", "coordinates": [12.34, 56.78] },
                     "mediaType": "application/geo+json"
-                },
-                "yearBegin": 2090,
-                "yearRange": 30
-            }
-        }))
-        .unwrap();
+                }
+            },
+            "outputs": outputs
+        });
+        execute["inputs"]
+            .as_object_mut()
+            .unwrap()
+            .extend(inputs.as_object().unwrap().clone());
+        let execute: Execute = serde_json::from_value(execute).unwrap();
 
-        // the server answers an error of `parse` with 400, but one of `execute` with 500
-        let Err(error) = ClimateRiskProcess::new(db).parse(execute).await else {
-            panic!("expected an error");
-        };
-        assert_eq!(error.to_string(), "The analysis period must end by 2100");
+        match ClimateRiskProcess::new(db).parse(execute).await {
+            Ok(_) => panic!("expected an error"),
+            Err(error) => error.to_string(),
+        }
+    }
+
+    #[crate::test]
+    async fn it_rejects_a_window_past_the_data_when_parsing(db: DbHandle) {
+        let error = parse_error(db, json!({"yearBegin": 2090, "yearRange": 30}), json!({})).await;
+        assert_eq!(error, "The analysis period must end by 2100");
+    }
+
+    #[crate::test]
+    async fn it_rejects_only_unknown_models_when_parsing(db: DbHandle) {
+        let error = parse_error(db, json!({"models": ["nonexistent-model"]}), json!({})).await;
+        assert_eq!(
+            error,
+            "No climate models valid / available; none of the requested models (nonexistent-model) are available"
+        );
+    }
+
+    #[crate::test]
+    async fn it_rejects_unknown_outputs_when_parsing(db: DbHandle) {
+        let error = parse_error(db, json!({}), json!({"nonexistent": {}})).await;
+        assert_eq!(error, "Unknown output requested: nonexistent");
     }
 
     #[test]
