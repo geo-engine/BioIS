@@ -29,7 +29,7 @@ export class ClimateRiskInputs {
   /**
    * Year of reporting or change (e.g., 2023, 2024, etc.)
    */
-  "referenceYearBegin": number;
+  "referenceYearBegin"?: number;
   "variables"?: Array<ClimateVariable>;
   "models"?: Array<string>;
 

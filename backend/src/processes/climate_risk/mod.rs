@@ -627,31 +627,12 @@ mod tests {
                     "coordinates": [12.34, 56.78]
                 },
                 "mediaType": "application/geo+json"
-            },
-            "referenceYearBegin": 1981
+            }
         });
 
         let inputs: HashMap<String, Input> = serde_json::from_value(payload).unwrap();
         let inputs = parse_inputs(&inputs).unwrap();
         assert_eq!(inputs.reference_year_begin, Year(1981));
-    }
-
-    #[test]
-    fn it_rejects_missing_reference_year_begin() {
-        let payload = json!({
-            "coordinate": {
-                "value": {
-                    "type": "Point",
-                    "coordinates": [12.34, 56.78]
-                },
-                "mediaType": "application/geo+json"
-            }
-        });
-
-        let inputs: HashMap<String, Input> = serde_json::from_value(payload).unwrap();
-        let error = format!("{:#}", parse_inputs(&inputs).unwrap_err());
-
-        assert!(error.contains("referenceYearBegin"), "{error}");
     }
 
     #[test]

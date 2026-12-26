@@ -196,8 +196,8 @@ pub struct ClimateRiskInputs {
     #[serde(default = "default_year_range")]
     #[schemars(default = "default_year_range")]
     pub year_range: YearRange,
-    #[schemars(default = "default_reference_year_begin")]
-    #[schema(minimum = 1950, maximum = 2010)]
+    #[serde(default = "default_reference_year_begin")]
+    #[schema(minimum = 1950, maximum = 1985)]
     pub reference_year_begin: Year,
     #[serde(default = "default_variables")]
     pub variables: Vec<ClimateVariable>,
