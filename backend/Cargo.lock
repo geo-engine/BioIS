@@ -333,6 +333,7 @@ dependencies = [
  "o2o",
  "ogcapi",
  "pretty_assertions",
+ "reqwest",
  "schemars 1.2.3",
  "serde",
  "serde_json",

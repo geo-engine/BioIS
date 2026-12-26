@@ -44,15 +44,15 @@ spec:
       #   - containerPort: 3030
       #     hostPort: 3030
       readinessProbe:
-        httpGet:
-          path: /health
-          port: 4040
+        exec:
+          # distroless image: no curl for an httpGet probe under podman
+          command: ["/usr/local/bin/biois-cli", "healthcheck"]
         initialDelaySeconds: 5
         periodSeconds: 5
       livenessProbe:
-        httpGet:
-          path: /health
-          port: 4040
+        exec:
+          # distroless image: no curl for an httpGet probe under podman
+          command: ["/usr/local/bin/biois-cli", "healthcheck"]
         initialDelaySeconds: 15
         periodSeconds: 10
       envFrom:
