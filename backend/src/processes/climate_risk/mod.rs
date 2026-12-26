@@ -186,6 +186,7 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, I
                     ..Default::default()
                 },
                 schema: year_begin_schema,
+                min_occurs: Some(0),
                 ..Default::default()
             },
         ),
@@ -200,6 +201,7 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, I
                     ..Default::default()
                 },
                 schema: generator.root_schema_for::<YearRange>().to_value(),
+                min_occurs: Some(0),
                 ..Default::default()
             },
         ),
@@ -214,6 +216,7 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, I
                     ..Default::default()
                 },
                 schema: reference_year_begin_schema,
+                min_occurs: Some(0),
                 ..Default::default()
             },
         ),
@@ -708,8 +711,13 @@ mod tests {
     }
 
     #[crate::test]
-    async fn it_marks_reference_year_begin_as_required_with_a_default(db: DbHandle) {
+    async fn it_marks_all_inputs_but_the_coordinate_as_optional(db: DbHandle) {
         let process = ClimateRiskProcess::new(db).process().await.unwrap();
+        for (key, input) in &process.inputs {
+            let required = input.min_occurs.unwrap_or(1) > 0;
+            assert_eq!(required, key == "coordinate", "{key}");
+        }
+
         let input = &process.inputs["referenceYearBegin"];
 
         assert_eq!(input.schema["type"], json!("integer"));
@@ -721,7 +729,6 @@ mod tests {
             "no metadata should be present: {:#?}",
             input.description_type.metadata
         );
-        assert_eq!(input.min_occurs.unwrap_or(1), 1);
     }
 
     #[test]
