@@ -23,8 +23,12 @@ use geoengine_api_client::{
     },
 };
 use geojson::PointType;
-use ogcapi::types::processes::{
-    ExecuteResult, ExecuteResults, Format, InlineOrRefData, InputValue, Output, QualifiedInputValue,
+use ogcapi::types::{
+    common::Exception,
+    processes::{
+        ExecuteResult, ExecuteResults, Format, InlineOrRefData, InputValue, Output,
+        QualifiedInputValue,
+    },
 };
 use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
@@ -1022,8 +1026,14 @@ pub(crate) fn scenario_notes(rows: &[ClimateRiskRow]) -> BTreeMap<ClimateScenari
         .collect()
 }
 
-const NO_MODEL_COVERAGE_ERROR: &str =
-    "Input coordinate not covered by any of the requested climate models for the given time range.";
+/// An input error (400), as a coordinate in the ocean has no data.
+///
+/// The message is the context, because a failed job reports the error's `Display`, which is JSON
+/// for an [`Exception`].
+fn no_model_coverage_error() -> anyhow::Error {
+    const MESSAGE: &str = "Input coordinate not covered by any of the requested climate models for the given time range.";
+    anyhow::Error::new(Exception::new_from_status(400).detail(MESSAGE)).context(MESSAGE)
+}
 
 /// Extracts per-model yearly values from a WFS feature collection response.
 #[allow(
@@ -1035,7 +1045,7 @@ pub(crate) fn outputs_from_feature_collection(
     variables: &[ClimateModelProperties],
 ) -> Result<HashMap<String, ModelYears>> {
     if feature_collection.features.is_empty() {
-        anyhow::bail!(NO_MODEL_COVERAGE_ERROR);
+        return Err(no_model_coverage_error());
     }
 
     // One feature per time step (year), in time order as the WFS returns a time series; the
@@ -1074,7 +1084,7 @@ pub(crate) fn outputs_from_feature_collection(
     }
 
     if acc.is_empty() {
-        anyhow::bail!(NO_MODEL_COVERAGE_ERROR);
+        return Err(no_model_coverage_error());
     }
 
     Ok(acc
@@ -1097,6 +1107,7 @@ mod tests {
     use super::*;
     use approx::assert_abs_diff_eq;
     use geoengine_api_client::models::CollectionType;
+    use httptest::{Expectation, Server, matchers::request, responders::json_encoded};
     use ogcapi::types::processes::InlineOrRefData;
 
     #[test]
@@ -1759,6 +1770,63 @@ mod tests {
             r#type: CollectionType::FeatureCollection,
         };
         assert!(outputs_from_feature_collection(&geo_json, &models).is_err());
+    }
+
+    #[tokio::test]
+    async fn it_answers_an_uncovered_coordinate_with_bad_request() {
+        let server = Server::run();
+        server.expect(
+            Expectation::matching(request::method("POST"))
+                .times(2) // analysis and reference
+                .respond_with(json_encoded(serde_json::json!({
+                    "id": "00000000-0000-0000-0000-000000000003"
+                }))),
+        );
+        server.expect(
+            Expectation::matching(request::method("GET"))
+                .times(2)
+                .respond_with(json_encoded(serde_json::json!({
+                    "type": "FeatureCollection",
+                    "features": []
+                }))),
+        );
+        let mut configuration = Configuration::new();
+        configuration.base_path = server.url_str("/");
+
+        let (outputs, _) = compute_climate(
+            &configuration,
+            &PointType::from(vec![-30.0, 40.0]),
+            &ClimatePeriods {
+                analysis_start: Year(2050),
+                range: YearRange(30),
+                reference_start: Year(1981),
+            },
+            &[ClimateVariable::HeatDays],
+            &[ClimateScenario::Ssp245],
+            &[ClimateModelProperties {
+                id: "ACCESS-CM2".to_string(),
+                variant: "r1i1p1f1".to_string(),
+                grid: "gn".to_string(),
+                scenarios: vec![ClimateScenario::Historical, ClimateScenario::Ssp245],
+            }],
+        )
+        .await;
+
+        let error = outputs.unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .starts_with("Input coordinate not covered by any"),
+            "{error}"
+        );
+        let exception = Exception::from(ogcapi::services::Error::from(error));
+        assert_eq!(exception.status, Some(400));
+        assert!(
+            exception
+                .detail
+                .unwrap()
+                .starts_with("Input coordinate not covered by any")
+        );
     }
 
     #[test]

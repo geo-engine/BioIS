@@ -358,8 +358,16 @@ impl Processor for ClimateRiskProcess {
     }
 
     async fn parse(&self, execute: Execute) -> Result<Self::Input> {
+        let inputs = parse_inputs(&execute.inputs)?;
+        // Not in `execute`, whose errors the server answers with 500 instead of 400.
+        validate_inputs(
+            inputs.year_begin,
+            inputs.year_range,
+            inputs.reference_year_begin,
+        )?;
+
         Ok(ClimateRiskProcessParams {
-            inputs: parse_inputs(&execute.inputs)?,
+            inputs,
             requested_outputs: execute.outputs,
         })
     }
@@ -367,12 +375,6 @@ impl Processor for ClimateRiskProcess {
     async fn execute(&self, input: Self::Input) -> Result<Self::Output> {
         let mut inputs = input.inputs;
         let requested_outputs = input.requested_outputs;
-
-        validate_inputs(
-            inputs.year_begin,
-            inputs.year_range,
-            inputs.reference_year_begin,
-        )?;
 
         let point = inputs.coordinate.value.coordinates.clone();
 
@@ -735,6 +737,27 @@ mod tests {
                 "validate_inputs({start:?}, {range:?}, {reference:?})"
             );
         }
+    }
+
+    #[crate::test]
+    async fn it_rejects_a_window_past_the_data_when_parsing(db: DbHandle) {
+        let execute: Execute = serde_json::from_value(json!({
+            "inputs": {
+                "coordinate": {
+                    "value": { "type": "Point", "coordinates": [12.34, 56.78] },
+                    "mediaType": "application/geo+json"
+                },
+                "yearBegin": 2090,
+                "yearRange": 30
+            }
+        }))
+        .unwrap();
+
+        // the server answers an error of `parse` with 400, but one of `execute` with 500
+        let Err(error) = ClimateRiskProcess::new(db).parse(execute).await else {
+            panic!("expected an error");
+        };
+        assert_eq!(error.to_string(), "The analysis period must end by 2100");
     }
 
     #[test]
