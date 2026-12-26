@@ -1895,12 +1895,20 @@ mod tests {
         // also re-exports — no extra dev-dependency needed to build the error.
         let with_response: ApiError<()> = ApiError::ResponseError(ResponseContent {
             status: axum::http::StatusCode::BAD_REQUEST,
-            content: r#"{"error":"bad","message":"nope"}"#.to_string(),
+            content: serde_json::json!({
+                "type": "https://geoengine.io/errors/#bad",
+                "title": "Bad",
+                "status": 400,
+                "detail": "nope",
+                "retryable": false,
+                "requestId": "00000000-0000-0000-0000-000000000002"
+            })
+            .to_string(),
             entity: None,
         });
         let formatted = unpack_join_error(&with_response, "register a workflow").to_string();
         assert!(formatted.contains("register a workflow"), "{formatted}");
-        assert!(formatted.contains("bad"), "{formatted}");
+        assert!(formatted.contains("nope"), "{formatted}");
 
         let without_response: ApiError<()> =
             ApiError::Serde(serde_json::from_str::<serde_json::Value>("oops").unwrap_err());

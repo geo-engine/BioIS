@@ -204,7 +204,7 @@ where
                 Err(error) => {
                     let (error_msg, status_code) = match &error {
                         geoengine_api_client::apis::Error::ResponseError(e) => (
-                            error_response(&error).map_or_default(|e| e.message),
+                            error_response(&error).map_or_default(|e| e.detail),
                             e.status,
                         ),
                         error => (error.to_string(), StatusCode::INTERNAL_SERVER_ERROR),
@@ -442,11 +442,15 @@ mod tests {
         server.expect(
             Expectation::matching(request::method("GET")).respond_with(
                 status_code(401)
-                    .append_header("Content-Type", "application/json")
+                    .append_header("Content-Type", "application/problem+json")
                     .body(
                         json!({
-                            "error": "Unauthorized",
-                            "message": "Authorization error: The session id is invalid."
+                            "type": "https://geoengine.io/errors/#unauthorized",
+                            "title": "Unauthorized",
+                            "status": 401,
+                            "detail": "Authorization error: The session id is invalid.",
+                            "retryable": false,
+                            "requestId": "00000000-0000-0000-0000-000000000002"
                         })
                         .to_string(),
                     ),
