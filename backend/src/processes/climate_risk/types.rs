@@ -249,11 +249,13 @@ pub struct ClimateRiskRow {
     pub max: Days,
     /// Annual probability of a 10-year event of the reference period, as a ratio from 0 to 1:
     /// the share of years (across models) with more days than the model's reference 1-in-10-year
-    /// level. See `ten_year_event_probabilities`.
+    /// level. Empty if that level is 365 days or more in all models, as only leap days could
+    /// exceed it. See `ten_year_event_counts`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub occurrence_probability: Option<f64>,
     /// How many times more often the 10-year event occurs than in the reference period
-    /// (IPCC "probability ratio"); `None` if it never occurred there.
+    /// (IPCC "probability ratio"). Empty if it never occurred there or if the occurrence
+    /// probability is empty.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub risk_ratio: Option<f64>,
     /// Difference in days per year from the reference period.

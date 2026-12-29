@@ -862,9 +862,14 @@ fn ten_year_level(reference: &[f64]) -> Option<f64> {
     Some(sorted[index])
 }
 
+/// A 10-year level from which only the 366th day of a leap year can exceed it, so the calendar and
+/// not the climate would decide.
+const SATURATED_LEVEL: f64 = 365.0;
+
 /// Years above the reference period's 10-year level and all years, as `(events, years)`, in the
 /// analysis and in the reference period, over the models present in both. Each model is compared
 /// with its own reference level, which removes its bias (as in IPCC AR6 WG I, Figure SPM.6).
+/// Models with a saturated level are left out; `None` if no model remains.
 // shortcut: empirical quantiles resolve at most a 1-in-(years) level per model, so rarer events
 // (classes below "very high") need an extreme-value fit (e.g. GEV) of the reference years.
 fn ten_year_event_counts(
@@ -876,7 +881,9 @@ fn ten_year_event_counts(
         let Some(reference_years) = reference.get(model) else {
             continue;
         };
-        let Some(level) = ten_year_level(&reference_years.values) else {
+        let Some(level) =
+            ten_year_level(&reference_years.values).filter(|level| *level < SATURATED_LEVEL)
+        else {
             continue;
         };
         for (count, values) in counts
@@ -1272,6 +1279,27 @@ mod tests {
         assert_eq!(risk_ratio(share(events), share(reference_events)), None);
 
         assert_eq!(ten_year_event_counts(&analysis, &HashMap::new()), None);
+    }
+
+    #[test]
+    fn it_leaves_out_only_models_with_a_saturated_level() {
+        let reference = HashMap::from([
+            // just below: a level of 364 days, which a common year can exceed
+            (
+                "A".to_string(),
+                series([364.0; 27].into_iter().chain([365.0; 3])),
+            ),
+            ("B".to_string(), series([365.0; 30])),
+        ]);
+        let analysis = HashMap::from([
+            ("A".to_string(), series([364.0, 365.0, 365.0, 366.0])),
+            ("B".to_string(), series([365.0, 365.0, 365.0, 366.0])),
+        ]);
+
+        assert_eq!(
+            ten_year_event_counts(&analysis, &reference),
+            Some(((3, 4), (3, 30)))
+        );
     }
 
     #[test]
@@ -2058,6 +2086,48 @@ mod tests {
         assert_eq!(raw_rows.len(), 1);
         assert_eq!(raw_rows[0].model, "ACCESS-CM2");
         assert_abs_diff_eq!(raw_rows[0].value, 20.0);
+    }
+
+    #[test]
+    fn it_reports_no_exceedance_for_a_saturated_reference() {
+        let query_result = |counts: Vec<f64>| WfsQueryResult {
+            geo_json: GeoJson {
+                features: counts
+                    .into_iter()
+                    .map(|days| serde_json::json!({"properties": {"ACCESS-CM2": days}}))
+                    .collect(),
+                r#type: CollectionType::FeatureCollection,
+            },
+            computation_id: None,
+        };
+        let years = |common: usize, leap: usize| [vec![365.0; common], vec![366.0; leap]].concat();
+
+        // the level is 365 with 3 full leap years in the reference, and 366 with 8
+        for reference in [years(27, 3), years(22, 8)] {
+            let (rows, _) = aggregate_rows(
+                &[query_result(years(22, 8))],
+                &[query_result(reference)],
+                &[workflow_request(
+                    ClimateVariable::TropicalNights,
+                    ClimateScenario::Ssp585,
+                )],
+                &[workflow_request(
+                    ClimateVariable::TropicalNights,
+                    ClimateScenario::Historical,
+                )],
+            )
+            .unwrap();
+
+            let row = &rows[0];
+            assert_eq!(row.occurrence_probability, None);
+            assert_eq!(row.occurrence_probability_label, None);
+            assert_eq!(row.occurrence_probability_color, None);
+            assert_eq!(row.risk_ratio, None);
+            for days in [row.mean, row.median, row.min, row.max] {
+                assert_abs_diff_eq!(days.0, 365.0 + 8.0 / 30.0, epsilon = 1e-9);
+            }
+            assert!(row.anomaly.is_some());
+        }
     }
 
     #[test]

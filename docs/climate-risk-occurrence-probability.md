@@ -31,7 +31,13 @@ Per climate model:
 2. **Exceedances.** We count the years above the model's level, in the analysis period and in the
    reference period.
 
-Over all models that have both periods:
+A model whose level is 365 days or more is **saturated** and is left out: the indicator is already
+true on (almost) every day of the year, so only the 366th day of a leap year could exceed the level.
+Example: tropical nights in Manaus. If all models are saturated, the occurrence probability and the
+risk ratio are empty; the mean, median, minimum, maximum and anomaly still use all models. A level
+of 0 days (an indicator that never occurred) is not saturated, as any event day exceeds it.
+
+Over all remaining models that have both periods:
 
 - **Occurrence probability** = years above the level ÷ all years, in the analysis period. This value
   is mapped to the probability classes.
