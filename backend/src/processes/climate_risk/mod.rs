@@ -216,7 +216,6 @@ fn build_inputs(generator: &mut schemars::SchemaGenerator) -> IndexMap<String, I
                     ..Default::default()
                 },
                 schema: reference_year_begin_schema,
-                min_occurs: Some(0),
                 ..Default::default()
             },
         ),
@@ -646,12 +645,31 @@ mod tests {
                     "coordinates": [12.34, 56.78]
                 },
                 "mediaType": "application/geo+json"
-            }
+            },
+            "referenceYearBegin": 1981
         });
 
         let inputs: HashMap<String, Input> = serde_json::from_value(payload).unwrap();
         let inputs = parse_inputs(&inputs).unwrap();
         assert_eq!(inputs.reference_year_begin, Year(1981));
+    }
+
+    #[test]
+    fn it_rejects_missing_reference_year_begin() {
+        let payload = json!({
+            "coordinate": {
+                "value": {
+                    "type": "Point",
+                    "coordinates": [12.34, 56.78]
+                },
+                "mediaType": "application/geo+json"
+            }
+        });
+
+        let inputs: HashMap<String, Input> = serde_json::from_value(payload).unwrap();
+        let error = format!("{:#}", parse_inputs(&inputs).unwrap_err());
+
+        assert!(error.contains("referenceYearBegin"), "{error}");
     }
 
     #[test]
@@ -711,11 +729,15 @@ mod tests {
     }
 
     #[crate::test]
-    async fn it_marks_all_inputs_but_the_coordinate_as_optional(db: DbHandle) {
+    async fn it_marks_only_the_coordinate_and_reference_year_begin_as_required(db: DbHandle) {
         let process = ClimateRiskProcess::new(db).process().await.unwrap();
         for (key, input) in &process.inputs {
             let required = input.min_occurs.unwrap_or(1) > 0;
-            assert_eq!(required, key == "coordinate", "{key}");
+            assert_eq!(
+                required,
+                ["coordinate", "referenceYearBegin"].contains(&key.as_str()),
+                "{key}"
+            );
         }
 
         let input = &process.inputs["referenceYearBegin"];
@@ -772,7 +794,8 @@ mod tests {
                 "coordinate": {
                     "value": { "type": "Point", "coordinates": [12.34, 56.78] },
                     "mediaType": "application/geo+json"
-                }
+                },
+                "referenceYearBegin": 1981
             },
             "outputs": outputs
         });
