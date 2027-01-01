@@ -1359,7 +1359,7 @@ dependencies = [
 [[package]]
 name = "geoengine-api-client"
 version = "0.11.0"
-source = "git+https://github.com/geo-engine/geoengine?rev=20a27add302fed833c18ead64bbc5ca3d3f43385#20a27add302fed833c18ead64bbc5ca3d3f43385"
+source = "git+https://github.com/geo-engine/geoengine?rev=75baec5d37f472276d1cfa6a5af72e895097a585#75baec5d37f472276d1cfa6a5af72e895097a585"
 dependencies = [
  "chrono",
  "percent-encoding",

@@ -72,7 +72,7 @@ config = "0.15"
 futures = "0.3"
 geo-types = "0.7"
 # shortcut: pinned to feat/md-gdal-source until the client is released
-geoengine-api-client = { git = "https://github.com/geo-engine/geoengine", rev = "20a27add302fed833c18ead64bbc5ca3d3f43385" }
+geoengine-api-client = { git = "https://github.com/geo-engine/geoengine", rev = "75baec5d37f472276d1cfa6a5af72e895097a585" }
 geojson = "1.0"
 indexmap = "2"
 indoc = "2.0"
