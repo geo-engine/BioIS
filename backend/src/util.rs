@@ -28,14 +28,13 @@ pub fn to_api_raster_process(operator: &RasterOperator) -> ProcessingGraph {
 
 pub fn error_response<T>(
     error: &geoengine_api_client::apis::Error<T>,
-) -> Option<geoengine_api_client::models::ErrorResponse> {
-    use geoengine_api_client::apis::Error as ApiError;
-    use geoengine_api_client::models::ErrorResponse as ApiErrorResponse;
+) -> Option<geoengine_api_client::models::ProblemDetails> {
+    use geoengine_api_client::{apis::Error as ApiError, models::ProblemDetails};
 
     match error {
         ApiError::Reqwest(_) | ApiError::Serde(_) | ApiError::Io(_) => None,
         ApiError::ResponseError(error) => {
-            serde_json::from_str::<ApiErrorResponse>(&error.content).ok()
+            serde_json::from_str::<ProblemDetails>(&error.content).ok()
         }
     }
 }
@@ -227,6 +226,7 @@ where
 mod tests {
 
     use super::*;
+
     use geoengine_api_client::models::{
         ColumnNames, Default as ColumnNamesDefault, FeatureAggregationMethod, GdalSource,
         GdalSourceParameters, RasterOperator, RasterVectorJoin, RasterVectorJoinParameters,
@@ -257,7 +257,6 @@ mod tests {
                             r#type: Default::default(),
                             params: GdalSourceParameters {
                                 data: "ndvi".into(),
-                                overview_level: None,
                             }
                             .into(),
                         }

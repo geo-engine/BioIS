@@ -742,7 +742,6 @@ fn scl_source() -> RasterOperator {
                                     r#type: Default::default(),
                                     params: GdalSourceParameters {
                                         data: "sentinel-2-l2a_EPSG32632_U8_20".to_string(),
-                                        overview_level: None,
                                     }
                                     .into(),
                                 }
@@ -776,7 +775,6 @@ fn nir_red_source() -> RasterOperator {
                         r#type: Default::default(),
                         params: GdalSourceParameters {
                             data: "sentinel-2-l2a_EPSG32632_U16_10".to_string(),
-                            overview_level: None,
                         }
                         .into(),
                     }
